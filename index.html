@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context Rot Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c1.2 7.4 6.6 12.8 14 14-7.4 1.2-12.8 6.6-14 14-1.2-7.4-6.6-12.8-14-14 7.4-1.2 12.8-6.6 14-14z' fill='%23008f95'/%3E%3C/svg%3E">
+<style>
+/* Colors from the slide deck's template: ink 3c2c31, teal 008f95, cyan ddfbfc, pink f8d2d2, light pink faebeb, coral eb6e80, red e24e42, yellow e9b000. */
+:root { --ink: #3c2c31; --soft: #6a5258; --line: #f1dada; --bg: #faebeb; --teal: #008f95; --teal-d: #00686d; --cyan: #ddfbfc;
+  --pink: #f8d2d2; --pink-l: #faebeb; --coral: #eb6e80; --red: #e24e42; --red-d: #a3241b; --yellow: #e9b000; --yellow-l: #fbefc6; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+button { font: inherit; border: 0; cursor: pointer; }
+button:focus-visible, .pcard:focus-visible, input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.nw { white-space: nowrap; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 0 28px; }
+.top { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-top: 14px; padding-bottom: 14px; }
+.brand { font-size: 22px; font-weight: 800; color: var(--teal-d); }
+.brand span, .star { color: var(--red); }
+.tstar { color: var(--teal); }
+.mark { color: var(--red); }
+.tabs, .pills, .legend { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.tab, .pill { padding: 7px 16px; border-radius: 999px; background: var(--cyan); color: var(--teal-d); font-size: 15px; font-weight: 700; }
+.tab.on, .pill.on { background: var(--teal-d); color: #fff; }
+.panel { margin: 26px 0 16px; padding: 28px 34px 22px; background: #fff; border-radius: 24px; }
+h1 { margin: 0; font-size: 28px; color: var(--ink); }
+.lede { margin: 4px 0 0; color: var(--soft); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 18px; }
+.control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.clabel, .legend, .source, footer { color: var(--soft); }
+.clabel { font-size: 15px; font-weight: 700; }
+.legend { gap: 8px 20px; margin-top: 16px; font-size: 14px; font-weight: 600; }
+.legend i { display: inline-block; width: 14px; height: 14px; margin-right: 7px; border-radius: 4px; vertical-align: -2px; }
+.sw-tgt, .tgt { background: var(--teal); }
+.f-ws { background: var(--pink); box-shadow: inset 0 0 0 1px #eab1b1; } .f-qo { background: var(--coral); } .f-neutral { background: var(--yellow); }
+.row { display: grid; grid-template-columns: 245px minmax(0, 1fr) 310px; gap: 24px; align-items: center; padding: 9px 0; border-top: 1px dashed var(--line); }
+.row:first-child { border-top: 0; }
+.rlabel { display: flex; flex-direction: column; gap: 5px; font-weight: 700; }
+.drop { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: #f3eeee; color: #4d3f43; font-size: 13px; font-weight: 700; }
+.drop.bad { background: var(--pink); color: var(--red-d); }
+.map { padding-top: 20px; }
+.strip { display: flex; gap: 2px; height: 30px; min-width: 70px; }
+.blk { flex: 1 1 0; min-width: 2px; border-radius: 3px; }
+.tgt { position: relative; flex: 0 0 12px; border-radius: 3px; }
+.tstar { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-size: 16px; line-height: 1; }
+.score-num { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 14px; color: var(--soft); }
+.score-num b { min-width: 66px; font-size: 26px; color: var(--ink); }
+.score-num .g { color: var(--red-d); }
+.track { position: relative; height: 14px; margin-top: 7px; border-radius: 999px; background: var(--cyan); }
+.fill { height: 100%; border-radius: 999px; background: var(--teal); }
+.mark { position: absolute; top: 50%; transform: translate(-50%, -52%); font-size: 17px; line-height: 1; text-shadow: 0 0 3px #fff; }
+.missing { padding: 10px 14px; border-radius: 18px; background: #f3eeee; color: #4d3f43; font-size: 15px; font-weight: 600; }
+.guess { padding: 10px 14px; border: 2px dashed #8fcfd2; border-radius: 18px; background: #f4fefe; font-size: 15px; font-weight: 700; color: var(--soft); }
+.guess-top, .guess-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.guess output { font-size: 19px; color: var(--teal-d); }
+.guess input { flex: 1; min-width: 0; accent-color: var(--teal-d); }
+.reveal { padding: 8px 16px; border-radius: 999px; background: var(--yellow); color: var(--ink); font-weight: 800; white-space: nowrap; }
+.reveal.big { display: block; margin: 22px auto 0; padding: 12px 30px; font-size: 18px; }
+.takeaway { display: flex; gap: 10px; margin-top: 14px; padding: 14px 18px; border-radius: 18px; background: var(--cyan); font-weight: 600; color: var(--ink); }
+.takeaway p { margin: 0; } .takeaway p + p { margin-top: 6px; }
+.source { margin: 14px 0 0; font-size: 13px; }
+.products { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 20px; }
+.pcard { position: relative; padding: 18px 20px; border: 2px solid var(--line); border-radius: 22px; cursor: pointer; }
+.pcard.picked { border-color: var(--teal); }
+.pcard h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 21px; }
+.letter { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: var(--pink); color: var(--ink); font-size: 17px; }
+.pick { position: absolute; top: -13px; right: 18px; padding: 3px 10px; border: 2px solid #fff; border-radius: 999px; background: var(--pink); color: var(--red-d); font-size: 13px; font-weight: 700; }
+.pdesc { min-height: 5.8em; margin: 10px 0 0; color: var(--soft); }
+.chips { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 12px; }
+.chips span { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--pink-l); font-size: 13px; font-weight: 700; color: var(--ink); }
+.verdict { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 15px; }
+.verdict ul { margin: 10px 0 0; padding-left: 18px; } .verdict li { margin: 5px 0; }
+.badge { padding: 4px 12px; border-radius: 999px; font-weight: 800; }
+.bad { background: var(--pink); color: var(--red-d); } .open { background: var(--yellow-l); color: #6b5000; } .good { background: var(--cyan); color: var(--teal-d); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; padding-bottom: 30px; font-size: 13px; }
+footer a { color: var(--teal-d); font-weight: 600; }
+.reset { padding: 6px 14px; border-radius: 999px; background: var(--cyan); color: var(--teal-d); font-weight: 700; }
+@media (max-width: 980px) { .row, .products { grid-template-columns: 1fr; } .row { gap: 10px; } }
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .wrap { padding: 0 12px; }
+  .top { position: static; }
+  .top .wrap { gap: 8px 16px; padding-top: 10px; padding-bottom: 10px; }
+  .brand { font-size: 19px; }
+  .tab, .pill { padding: 6px 12px; font-size: 14px; }
+  .panel { margin: 14px 0 12px; padding: 18px 14px 16px; border-radius: 18px; }
+  h1 { font-size: 22px; }
+  .strip { gap: 1px; }
+  .blk { min-width: 1px; border-radius: 2px; }
+  .tgt { flex-basis: 8px; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><span>&#10022;</span> Context Rot Lab</div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" type="button" role="tab" aria-controls="panel-build" data-tab="build">1 &middot; Build a prompt</button>
+    <button class="tab" type="button" role="tab" aria-controls="panel-probe" data-tab="probe">2 &middot; Repeating the problem</button>
+    <button class="tab" type="button" role="tab" aria-controls="panel-product" data-tab="product">3 &middot; Discussion question</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <!-- Tab 1: the three CRE settings (Tables 1, 2, 9, 10, 13, 14, and 15) -->
+  <section class="panel" id="panel-build" role="tabpanel" hidden>
+    <h1>How position, filler, and prompt length affect accuracy</h1>
+    <p class="lede">Each prompt hides one math problem in filler text, either at the end or in the middle.</p>
+    <div class="controls">
+      <div class="control"><span class="clabel">Model</span><div class="pills" data-key="model"></div></div>
+      <div class="control"><span class="clabel">Filler</span><div class="pills" data-key="filler"></div></div>
+      <div class="control"><span class="clabel">Prompt length (tokens)</span><div class="pills" data-key="length"></div></div>
+    </div>
+    <div class="legend"></div>
+    <div class="rows"></div>
+    <div class="takeaway" hidden><span class="star">&#9733;</span><div>
+      <p>Qwen 2.5-7B and MiMo-v2-Flash can score far lower when the problem is in the middle. With worked answers as filler, the gap for MiMo-v2-Flash grows as the prompt gets longer.</p>
+      <p>Unanswered math problems lower the middle score for all three models, even DeepSeek-V3.2. Wikipedia and news text does much less damage.</p>
+    </div></div>
+    <p class="source"><span class="src-table"></span> Each score is the percentage of 50 problems answered correctly.<span class="src-note"></span></p>
+  </section>
+
+  <!-- Tab 2: the problem placed twice, with 8,000-token prompts (Table 2 and Section 4.3) -->
+  <section class="panel" id="panel-probe" role="tabpanel" hidden>
+    <h1>What happens when the problem appears twice</h1>
+    <p class="lede">Each prompt is 8,000 tokens long and places the same problem in one of four layouts.</p>
+    <div class="controls">
+      <div class="control"><span class="clabel">Model</span><div class="pills" data-key="model"></div></div>
+    </div>
+    <div class="legend"></div>
+    <div class="rows"></div>
+    <div class="takeaway" hidden><span class="star">&#9733;</span><div>
+      <p>A copy at the end brings all nine models in the paper back within 4 points of their end score, so the models can still solve the problem. A second copy in the middle helps less.</p>
+      <p>In the paper's first five models, 76% of the wrong answers in the middle were the answer to another problem in the prompt, compared with 22% at the end. This suggests that the models often solve the wrong problem.</p>
+    </div></div>
+    <p class="source">Sources: Table 2 and Section 4.3. Each score is the percentage of 50 problems answered correctly.</p>
+  </section>
+
+  <!-- Tab 3: discussion question -->
+  <section class="panel" id="panel-product" role="tabpanel" hidden>
+    <h1>Which product breaks first?</h1>
+    <p class="lede">Which product is most likely to give a wrong answer, and what wrong answer would it most likely give?</p>
+    <div class="legend"></div>
+    <div class="products"></div>
+    <button class="reveal big" type="button" data-reveal-products>Reveal &#10022;</button>
+    <p class="source">Sources: Section 4.3 and Tables 1, 2, and 15.</p>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <span>All results are from Zhang, Cui, Huang, and Sang (2026), <a href="https://arxiv.org/abs/2605.23170">Positional Failures in Long-Context LLMs: A Blind Spot in Reasoning Benchmarks</a>, which evaluated models on GSM8K math problems.</span>
+  <button class="reset" type="button">&#8634; Reset all</button>
+</div></footer>
+
+<script>
+/*
+ * DATA. Every number comes from Zhang, Cui, Huang, and Sang (2026), arXiv:2605.23170.
+ * Each score is the percentage of 50 GSM8K problems answered correctly (random seed 42),
+ * so every value is a multiple of 2. Filler keys: ws = with_solutions (other math problems
+ * with worked answers), qo = questions_only_v2 (other math problems without answers), and
+ * neutral = neutral_text (Wikipedia and news text). "DeepSeek-V3.2" is the reasoning mode
+ * ("DeepSeek-R" in the paper's tables); at 64,000 tokens it received 60,000 tokens of filler
+ * (paper, Section 3.3). The keys "8K", "32K", and "64K" are the paper's names for the lengths.
+ */
+var CRE = {
+  models: [{ id: "qwen", name: "Qwen 2.5-7B" }, { id: "mimo", name: "MiMo-v2-Flash" }, { id: "deepseek", name: "DeepSeek-V3.2" }],
+  fillers: {
+    ws: { name: "Math problems with worked answers", tip: "Other math problems with their worked answers" },
+    qo: { name: "Unanswered math problems", tip: "Other math problems without answers" },
+    neutral: { name: "Wikipedia and news text", tip: "Wikipedia and news text" }
+  },
+  // Tab 1: end and middle scores for each model, filler, and length. For Qwen with qo filler at 8K, Table 12
+  // gives a 0-point end penalty from the 92% baseline, and the paper has no 50-problem middle score (null).
+  build: {
+    qwen: {
+      ws:      { "8K": { end: 90, middle: 4 },  "32K": { end: 86, middle: 2 },  "64K": { end: 94, middle: 0 } },
+      qo:      { "8K": { end: 92, middle: null }, "32K": { end: 90, middle: 0 }, "64K": { end: 92, middle: 4 } },
+      neutral: { "8K": { end: 92, middle: 88 }, "32K": { end: 94, middle: 62 }, "64K": { end: 90, middle: 58 } }
+    },
+    mimo: {
+      ws:      { "8K": { end: 96, middle: 84 }, "32K": { end: 98, middle: 74 }, "64K": { end: 96, middle: 8 } },
+      qo:      { "8K": { end: 98, middle: 22 }, "32K": { end: 96, middle: 76 }, "64K": { end: 98, middle: 4 } },
+      neutral: { "8K": { end: 96, middle: 96 }, "32K": { end: 96, middle: 96 }, "64K": { end: 98, middle: 100 } }
+    },
+    deepseek: {
+      ws:      { "8K": { end: 94, middle: 94 }, "32K": { end: 96, middle: 96 }, "64K": { end: 98, middle: 98 } },
+      qo:      { "8K": { end: 94, middle: 80 }, "32K": { end: 98, middle: 84 }, "64K": { end: 98, middle: 76 } },
+      neutral: { "8K": { end: 96, middle: 96 }, "32K": { end: 94, middle: 96 }, "64K": { end: 98, middle: 96 } }
+    }
+  },
+  // Where each tab 1 value comes from in the paper.
+  buildSource: {
+    ws:      { "8K": "Table 1", "32K": "Table 1", "64K": "Table 1" },
+    qo:      { "8K": "Table 2", "32K": "Table 13", "64K": "Table 9" },
+    neutral: { "8K": "Table 10", "32K": "Table 14", "64K": "Table 15" }
+  },
+  // Tab 2, 8,000 tokens, each model with the filler that lowered its score the most: Table 2.
+  probe: {
+    qwen:     { filler: "ws", end: 90, middle: 4,  twice: 4,  dup: 94 },
+    mimo:     { filler: "qo", end: 98, middle: 22, twice: 70, dup: 98 },
+    deepseek: { filler: "qo", end: 94, middle: 80, twice: 94, dup: 98 }
+  },
+  // Tab 3: hypothetical products; each evidence line cites the closest setting the paper tested.
+  products: [
+    { id: "A", name: "Study helper", tokens: 8, filler: "qo", layout: "middle", tone: "bad", verdict: "Most likely to fail",
+      desc: "A student pastes a set of 100 practice problems and asks the assistant to solve problem 50.",
+      tips: ["Other practice problems", "Problem 50"],
+      chips: ["Position: middle", "Filler: unanswered math problems", "Length: about 8,000 tokens"],
+      evidence: ["In the closest setting the paper tested, all eight models given this filler dropped by 14 to 76 points <span class=\"nw\">(Table 2)</span>.",
+        "The likely wrong answer is the answer to another problem in the set, as with 76% of middle-position errors in the paper's first five models <span class=\"nw\">(Section 4.3)</span>."] },
+    { id: "B", name: "Coding agent", tokens: 60, filler: "neutral", layout: "start", tone: "open", verdict: "Not tested in the paper",
+      desc: "The agent's task appears at the top of the prompt and is followed by 60,000 tokens of code and logs.",
+      tips: ["Code and logs", "The task"],
+      chips: ["Position: start", "Filler: code and logs", "Length: about 60,000 tokens"],
+      evidence: ["The paper did not test a task at the start of the prompt.",
+        "With Wikipedia text in the middle of a 64,000-token prompt, three of five models stayed within 2 points of their end score, and two dropped by 14 and 32 points <span class=\"nw\">(Table 15)</span>.",
+        "Code and logs, unlike Wikipedia text, can contain text that reads like a task, such as error messages and notes about unfinished work."] },
+    { id: "C", name: "Support chatbot", tokens: 30, filler: "ws", layout: "end", tone: "good", verdict: "Least likely to fail",
+      desc: "The customer's question appears at the end of the prompt, after 30,000 tokens of help pages that contain other questions and answers.",
+      tips: ["Help pages with questions and answers", "The customer's question"],
+      chips: ["Position: end", "Filler: questions and answers", "Length: about 30,000 tokens"],
+      evidence: ["With the problem at the end and worked answers as filler, all nine models scored 86% to 100% at every prompt length <span class=\"nw\">(Table 1)</span>."] }
+  ]
+};
+
+/* APP */
+(function () {
+  "use strict";
+  var HEART = "♥︎", STAR = "★", TABS = ["build", "probe", "product"], FK = ["ws", "qo", "neutral"];
+  var NOTE = " At 64,000 tokens, DeepSeek-V3.2 received 60,000 tokens of filler to leave room for its reasoning.";
+  var S;
+  function reset() {
+    S = {
+      build: { model: "mimo", filler: "ws", length: "8K", revealed: false, guess: 50, guessAt: null },
+      probe: { model: "mimo", revealed: false, guess: 50, guessAt: null },
+      product: { pick: null, revealed: false }
+    };
+  }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  function key(tab) { var s = S[tab]; return [s.model, s.filler || "", s.length || ""].join("|"); }
+
+  // Prompt map: n filler blocks with the problem placed by layout; widthPct makes longer prompts look longer.
+  function promptMap(n, filler, layout, widthPct, tips) {
+    var strip = el("div", "strip"), at = { end: [n], start: [0], middle: [n / 2], twice: [Math.round(n / 3), Math.round(2 * n / 3)], dup: [n / 2, n] }[layout];
+    strip.style.width = widthPct + "%";
+    for (var i = 0; i <= n; i++) {
+      at.forEach(function (a) {
+        if (a === i) { var t = el("div", "tgt", '<span class="tstar">' + STAR + "</span>"); t.title = (tips && tips[1]) || "The problem"; strip.appendChild(t); }
+      });
+      if (i < n) { var b = el("div", "blk f-" + filler); b.title = (tips && tips[0]) || CRE.fillers[filler].tip; strip.appendChild(b); }
+    }
+    var map = el("div", "map"); map.appendChild(strip); return map;
+  }
+  function pills(box, options, current, onPick) {
+    box.innerHTML = "";
+    options.forEach(function (o) {
+      var b = el("button", "pill" + (o[0] === current ? " on" : ""), o[1]);
+      b.type = "button"; b.setAttribute("aria-pressed", o[0] === current);
+      b.onclick = function () { onPick(o[0]); render(); };
+      box.appendChild(b);
+    });
+  }
+  function legend(root, items) {
+    $(".legend", root).innerHTML = items.map(function (it) { return "<span><i class=\"" + it[0] + "\"></i>" + it[1] + "</span>"; }).join("");
+  }
+  function score(v, guess, extra) {
+    var s = el("div", "score", '<div class="score-num"><b>' + v + "%</b><span>" + v / 2 + " of 50</span>" +
+      (extra ? "<span>" + extra + "</span>" : "") +
+      (guess != null ? '<span class="g">' + HEART + " Your prediction: " + guess + "%</span>" : "") + "</div>" +
+      '<div class="track"><div class="fill" style="width:' + v + '%"></div>' +
+      (guess != null ? '<span class="mark" style="left:' + guess + '%" title="Your prediction: ' + guess + '%">' + HEART + "</span>" : "") + "</div>");
+    return s;
+  }
+  function hidden() { return el("div", "score", '<div class="score-num"><b>?</b></div><div class="track"></div>'); }
+  function missing() { return el("div", "missing", "The paper has no 50-problem score for this setting."); }
+  function guessBox(tab) {
+    var st = S[tab], g = el("div", "guess",
+      '<div class="guess-top"><span>Your prediction</span><output>' + st.guess + "%</output></div>" +
+      '<div class="guess-row"><input type="range" min="0" max="100" step="2" value="' + st.guess + '" aria-label="Your prediction, in percent">' +
+      '<button class="reveal" type="button">Reveal ✦</button></div>');
+    $("input", g).oninput = function () { st.guess = Number(this.value); $("output", g).textContent = this.value + "%"; };
+    $("button", g).onclick = function () { st.revealed = true; st.guessAt = key(tab); render(); };
+    return g;
+  }
+  function row(label, map, scoreEl, drop) {
+    var r = el("div", "row"), l = el("div", "rlabel", "<span>" + label + "</span>");
+    if (drop != null) {
+      var a = Math.abs(drop);
+      l.appendChild(el("span", "drop" + (drop <= -10 ? " bad" : ""), drop === 0 ? "Same as at the end"
+        : a + (a === 1 ? " point " : " points ") + (drop > 0 ? "higher" : "lower") + " than at the end"));
+    }
+    r.appendChild(l); r.appendChild(map); r.appendChild(scoreEl);
+    return r;
+  }
+  function mine(tab) { return S[tab].guessAt === key(tab) ? S[tab].guess : null; }
+  function showTakeaways(root, show) { root.querySelectorAll(".takeaway").forEach(function (t) { t.hidden = !show; }); }
+  function modelPills(tab) {
+    pills($('#panel-' + tab + ' [data-key="model"]'), CRE.models.map(function (m) { return [m.id, m.name]; }), S[tab].model, function (v) { S[tab].model = v; });
+  }
+
+  // Tab 1: the problem at the end, then in the middle. The first middle score waits for a prediction;
+  // after that reveal, every other combination shows its scores directly.
+  function renderBuild() {
+    var b = S.build, root = $("#panel-build"), rows = $(".rows", root);
+    modelPills("build");
+    pills($('#panel-build [data-key="filler"]'), FK.map(function (k) { return [k, CRE.fillers[k].name]; }), b.filler, function (v) { b.filler = v; });
+    pills($('#panel-build [data-key="length"]'), [["8K", "8,000"], ["32K", "32,000"], ["64K", "64,000"]], b.length, function (v) { b.length = v; });
+    var d = CRE.build[b.model][b.filler][b.length], blocks = b.model === "deepseek" && b.length === "64K" ? 60 : parseInt(b.length, 10), w = blocks / 64 * 100;
+    legend(root, [["sw-tgt", "The problem"], ["f-" + b.filler, CRE.fillers[b.filler].name]]);
+    $(".src-table", root).textContent = "Source: " + (d.middle === null ? "Table 12" : CRE.buildSource[b.filler][b.length]) + ".";
+    $(".src-note", root).textContent = blocks === 60 ? NOTE : "";
+    rows.innerHTML = "";
+    rows.appendChild(row("At the end", promptMap(blocks, b.filler, "end", w), score(d.end)));
+    rows.appendChild(row("In the middle", promptMap(blocks, b.filler, "middle", w),
+      d.middle === null ? missing() : b.revealed ? score(d.middle, mine("build")) : guessBox("build"),
+      d.middle !== null && b.revealed ? d.middle - d.end : null));
+    showTakeaways(root, b.revealed);
+  }
+
+  function render() {
+    var p = S.probe, pr = S.product;
+    renderBuild();
+    // Tab 2: end and middle show; guess the copy-at-end score, then reveal both two-copy layouts.
+    modelPills("probe");
+    var root = $("#panel-probe"), d = CRE.probe[p.model], rows = $(".rows", root);
+    legend(root, [["sw-tgt", "The problem"], ["f-" + d.filler, CRE.fillers[d.filler].name + " (the filler that hurt this model most)"]]);
+    rows.innerHTML = "";
+    rows.appendChild(row("At the end", promptMap(16, d.filler, "end", 100), score(d.end)));
+    rows.appendChild(row("In the middle", promptMap(16, d.filler, "middle", 100), score(d.middle), d.middle - d.end));
+    rows.appendChild(row("Twice in the middle", promptMap(16, d.filler, "twice", 100), p.revealed ? score(d.twice) : hidden(), p.revealed ? d.twice - d.end : null));
+    rows.appendChild(row("In the middle and at the end", promptMap(16, d.filler, "dup", 100),
+      p.revealed ? score(d.dup, mine("probe")) : guessBox("probe"), p.revealed ? d.dup - d.end : null));
+    showTakeaways(root, p.revealed);
+    // Tab 3
+    var prod = $("#panel-product"), wrap = $(".products", prod);
+    legend(prod, [["sw-tgt", "The problem, task, or question"], ["f-qo", "Unanswered math problems"], ["f-neutral", "Code and logs"], ["f-ws", "Questions and answers"]]);
+    wrap.innerHTML = "";
+    CRE.products.forEach(function (x) {
+      var picked = pr.pick === x.id, c = el("article", "pcard" + (picked ? " picked" : ""),
+        (picked ? '<span class="pick">' + HEART + " Your choice</span>" : "") +
+        '<h2><span class="letter">' + x.id + "</span>" + x.name + '</h2><p class="pdesc">' + x.desc + "</p>");
+      c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-pressed", picked);
+      c.appendChild(promptMap(x.tokens, x.filler, x.layout, x.tokens / 60 * 100, x.tips));
+      c.appendChild(el("div", "chips", x.chips.map(function (t) { return "<span>" + t + "</span>"; }).join("")));
+      if (pr.revealed) c.appendChild(el("div", "verdict", '<span class="badge ' + x.tone + '">' + x.verdict + "</span><ul><li>" + x.evidence.join("</li><li>") + "</li></ul>"));
+      c.onclick = function () { pr.pick = x.id; render(); $(".pcard.picked").focus(); };
+      c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.onclick(); } };
+      wrap.appendChild(c);
+    });
+    $("[data-reveal-products]").hidden = pr.revealed;
+  }
+
+  function showTab(t) {
+    if (TABS.indexOf(t) < 0) t = "build";
+    document.querySelectorAll(".tab").forEach(function (b) {
+      var on = b.getAttribute("data-tab") === t;
+      b.classList.toggle("on", on); b.setAttribute("aria-selected", on);
+    });
+    TABS.forEach(function (id) { $("#panel-" + id).hidden = id !== t; });
+  }
+  document.querySelectorAll(".tab").forEach(function (b) { b.onclick = function () { location.hash = b.getAttribute("data-tab"); }; });
+  window.onhashchange = function () { showTab(location.hash.slice(1)); };
+  $("[data-reveal-products]").onclick = function () { S.product.revealed = true; render(); };
+  $(".reset").onclick = function () { reset(); render(); };
+  reset(); render(); showTab(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
