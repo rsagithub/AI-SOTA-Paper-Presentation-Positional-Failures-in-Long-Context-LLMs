@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context Rot Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c1.2 7.4 6.6 12.8 14 14-7.4 1.2-12.8 6.6-14 14-1.2-7.4-6.6-12.8-14-14 7.4-1.2 12.8-6.6 14-14z' fill='%23008f95'/%3E%3C/svg%3E">
+<style>
+/* Colors from the slide deck's template: ink 3c2c31, teal 008f95, cyan ddfbfc, pink f8d2d2, light pink faebeb, coral eb6e80, red e24e42, yellow e9b000. */
+:root { --ink: #3c2c31; --soft: #6a5258; --line: #f1dada; --bg: #faebeb; --teal: #008f95; --teal-d: #00686d; --cyan: #ddfbfc;
+  --pink: #f8d2d2; --pink-l: #faebeb; --coral: #eb6e80; --red: #e24e42; --red-d: #a3241b; --yellow: #e9b000; --yellow-l: #fbefc6; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+button { font: inherit; border: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 0 28px; }
+.top { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 36px; padding-top: 13px; padding-bottom: 13px; }
+.brand { margin: 0; font-size: 22px; font-weight: 800; color: var(--teal-d); }
+.brand span, .star { color: var(--red); }
+.tstar { color: var(--teal); }
+.mark { color: var(--red); }
+.pills, .legend { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.pill { padding: 7px 16px; border-radius: 999px; background: var(--cyan); color: var(--teal-d); font-size: 15px; font-weight: 700; }
+.pill.on { background: var(--teal-d); color: #fff; }
+.panel { margin: 22px 0; padding: 26px 34px 22px; background: #fff; border-radius: 24px; }
+h2 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 25px; color: var(--ink); }
+.num { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 9px; background: var(--teal-d); color: #fff; font-size: 18px; font-weight: 800; }
+.lede { margin: 6px 0 0 46px; color: var(--soft); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 18px; }
+.control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.clabel, .legend, .source, footer { color: var(--soft); }
+.clabel { font-size: 15px; font-weight: 700; }
+.legend { gap: 8px 20px; margin-top: 16px; font-size: 14px; font-weight: 600; }
+.legend i { display: inline-block; width: 14px; height: 14px; margin-right: 7px; border-radius: 4px; vertical-align: -2px; }
+.sw-tgt, .tgt { background: var(--teal); }
+.f-ws { background: var(--pink); box-shadow: inset 0 0 0 1px #eab1b1; } .f-qo { background: var(--coral); } .f-neutral { background: var(--yellow); }
+.row { display: grid; grid-template-columns: 245px minmax(0, 1fr) 310px; gap: 24px; align-items: center; padding: 9px 0; border-top: 1px dashed var(--line); }
+.row:first-child { border-top: 0; }
+.rlabel { display: flex; flex-direction: column; gap: 5px; font-weight: 700; text-wrap: balance; }
+.drop { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: #f3eeee; color: #4d3f43; font-size: 13px; font-weight: 700; }
+.drop.bad { background: var(--pink); color: var(--red-d); }
+.map { padding-top: 20px; }
+.strip { display: flex; gap: 2px; height: 30px; min-width: 70px; }
+.blk { flex: 1 1 0; min-width: 2px; border-radius: 3px; }
+.tgt { position: relative; flex: 0 0 12px; border-radius: 3px; }
+.tstar { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-size: 16px; line-height: 1; }
+.score-num { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 14px; color: var(--soft); }
+.score-num b { min-width: 66px; font-size: 26px; color: var(--ink); }
+.score-num .g { color: var(--red-d); }
+/* The track is inset by half a heart on each side, so a prediction of 0% or 100% stays inside the column. */
+.track { position: relative; height: 14px; margin: 7px 9px 0; border-radius: 999px; background: var(--cyan); }
+.fill { height: 100%; border-radius: 999px; background: var(--teal); }
+.mark { position: absolute; top: 50%; transform: translate(-50%, -52%); font-size: 17px; line-height: 1; text-shadow: 0 0 3px #fff; }
+.missing { padding: 10px 14px; border-radius: 18px; background: #f3eeee; color: #4d3f43; font-size: 15px; font-weight: 600; }
+.guess { padding: 10px 14px; border: 2px dashed #8fcfd2; border-radius: 18px; background: #f4fefe; font-size: 15px; font-weight: 700; color: var(--soft); }
+.guess-top, .guess-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.guess output { font-size: 19px; color: var(--teal-d); }
+.guess input { flex: 1; min-width: 0; accent-color: var(--teal-d); }
+.reveal { padding: 8px 16px; border-radius: 999px; background: var(--yellow); color: var(--ink); font-weight: 800; white-space: nowrap; }
+.takeaway { display: flex; gap: 10px; margin-top: 14px; padding: 14px 18px; border-radius: 18px; background: var(--cyan); font-weight: 600; color: var(--ink); }
+.takeaway p { margin: 0; } .takeaway p + p { margin-top: 6px; }
+.hint { margin: 14px 0 0; padding: 12px 18px; border: 2px dashed var(--line); border-radius: 18px; color: var(--soft); font-size: 15px; font-weight: 600; }
+.source { margin: 14px 0 0; font-size: 13px; }
+.lede, .takeaway p, .source, .hint { text-wrap: pretty; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; padding-bottom: 30px; font-size: 13px; }
+footer a { color: var(--teal-d); font-weight: 600; }
+.reset { padding: 6px 14px; border-radius: 999px; background: var(--cyan); color: var(--teal-d); font-weight: 700; }
+/* Part 1: line graph with a length slider, and the prompt maps at the current length */
+.explore { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px 40px; align-items: start; margin-top: 18px; }
+.chead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 14px; font-weight: 700; color: var(--soft); }
+.chead .play { margin-left: auto; }
+.ln { display: inline-block; width: 22px; height: 4px; margin-right: 7px; border-radius: 2px; vertical-align: 3px; }
+.ln.end { background: var(--teal-d); } .ln.mid { background: var(--red); }
+.chartcol, .chart { min-width: 0; }
+.chart { margin-top: 6px; }
+.chart svg { display: block; overflow: visible; }
+.chart text { font: 700 12px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: var(--soft); }
+.chart .val { font-size: 14px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.len { display: block; margin: 4px 0 0; accent-color: var(--teal-d); cursor: pointer; }
+.play { padding: 6px 15px; border-radius: 999px; background: var(--yellow); color: var(--ink); font-size: 14px; font-weight: 800; }
+.lnow { font-size: 15px; font-weight: 700; color: var(--soft); }
+.lnow b { color: var(--ink); }
+.lrows .legend { margin-top: 8px; }
+.lrow { padding: 12px 0 10px; border-top: 1px dashed var(--line); }
+.lrows .legend + .lrow { border-top: 0; }
+.lhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-weight: 700; }
+.lrow .map { padding-top: 22px; padding-bottom: 8px; }
+.lrow .strip { transition: width .6s ease; }
+.lrow .fill { transition: width .6s ease; }
+@media (max-width: 980px) { .row { grid-template-columns: 1fr; gap: 10px; } .explore { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .wrap { padding: 0 12px; }
+  .top { position: static; }
+  .top .wrap { gap: 8px 16px; padding-top: 10px; padding-bottom: 10px; }
+  .brand { font-size: 19px; }
+  .pill { padding: 6px 12px; font-size: 14px; }
+  .panel { margin: 14px 0; padding: 18px 14px 16px; border-radius: 18px; }
+  h2 { align-items: flex-start; font-size: 20px; }
+  .num { flex-basis: 30px; height: 30px; font-size: 16px; }
+  .lede { margin-left: 0; }
+  .strip { gap: 1px; }
+  .blk { min-width: 1px; border-radius: 2px; }
+  .tgt { flex-basis: 8px; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1 class="brand"><span>&#10022;</span> Context Rot Lab</h1>
+  <div class="control"><span class="clabel">Model</span><div class="pills" data-key="model"></div></div>
+</div></header>
+
+<main class="wrap">
+  <!-- Part 1: the three CRE settings, with a length slider that moves the graph (Tables 1, 2, 9, 10, 12, 13, 14, and 15) -->
+  <section class="panel" id="build" aria-labelledby="build-h">
+    <h2 id="build-h"><span class="num">1</span>Make the prompt longer and watch the scores</h2>
+    <p class="lede">Each prompt hides one math problem in filler text, either at the end or in the middle. Pick a filler, then press Play or drag the slider to make the prompt longer.</p>
+    <div class="controls">
+      <div class="control"><span class="clabel">Filler</span><div class="pills" data-key="filler"></div></div>
+    </div>
+    <div class="explore">
+      <div class="chartcol">
+        <div class="chead"><span><i class="ln end"></i>At the end</span><span><i class="ln mid"></i>In the middle</span><button class="play" type="button">&#9654; Play</button></div>
+        <div class="chart"></div>
+        <input class="len" type="range" min="8" max="64" step="0.5" value="8" aria-label="Prompt length in tokens">
+      </div>
+      <div class="lrows">
+        <div class="lnow">Prompt length: <b></b> tokens</div>
+        <div class="legend"></div>
+        <div class="lrow" data-row="end"><div class="lhead"><i class="ln end"></i>At the end</div><div class="map"><div class="strip"></div></div><div class="lscore"></div></div>
+        <div class="lrow" data-row="middle"><div class="lhead"><i class="ln mid"></i>In the middle <span class="drop" hidden></span></div><div class="map"><div class="strip"></div></div><div class="lscore"></div></div>
+      </div>
+    </div>
+    <p class="hint">Try all three fillers to see a summary.</p>
+    <div class="takeaway" hidden><span class="star">&#9733;</span><div>
+      <p>Qwen 2.5-7B and MiMo-v2-Flash can score far lower when the problem is in the middle. With worked answers as filler, the gap for MiMo-v2-Flash grows as the prompt gets longer.</p>
+      <p>Unanswered math problems lower the middle score for all three models, even DeepSeek-V3.2. Wikipedia and news text does much less damage.</p>
+    </div></div>
+    <p class="source"><span class="src-table"></span> Each score is the percentage of 50 problems answered correctly. The lines connect the three lengths that the paper tested.<span class="src-note"></span></p>
+  </section>
+
+  <!-- Part 2: the problem placed twice, with 8,000-token prompts (Table 2 and Section 4.3) -->
+  <section class="panel" id="probe" aria-labelledby="probe-h">
+    <h2 id="probe-h"><span class="num">2</span>Repeat the problem and predict the scores</h2>
+    <p class="lede">These prompts are 8,000 tokens long and use the filler that hurt this model the most. The score drops when the problem is in the middle, so what happens if you add a second copy of the problem? Predict each score, then reveal it.</p>
+    <div class="legend"></div>
+    <div class="rows"></div>
+    <p class="hint">Reveal both scores to see a summary.</p>
+    <div class="takeaway" hidden><span class="star">&#9733;</span><div>
+      <p>A copy at the end brings all nine models in the paper back within 4 points of their end score, so the models can still solve the problem. A second copy in the middle helps less.</p>
+      <p>In the paper's first five models, 76% of the wrong answers in the middle were the answer to another problem in the prompt, compared with 22% at the end. This suggests that the models often solve the wrong problem.</p>
+    </div></div>
+    <p class="source">Sources: Table 2 and Section 4.3. Each score is the percentage of 50 problems answered correctly.</p>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <span>All results are from Zhang, Cui, Huang, and Sang (2026), <a href="https://arxiv.org/abs/2605.23170">Positional Failures in Long-Context LLMs: A Blind Spot in Reasoning Benchmarks</a>, which evaluated models on GSM8K math problems.</span>
+  <button class="reset" type="button">&#8634; Reset all</button>
+</div></footer>
+
+<script>
+/*
+ * DATA. Every number comes from Zhang, Cui, Huang, and Sang (2026), arXiv:2605.23170.
+ * Each score is the percentage of 50 GSM8K problems answered correctly (random seed 42),
+ * so every value is a multiple of 2. Filler keys: ws = with_solutions (other math problems
+ * with worked answers), qo = questions_only_v2 (other math problems without answers), and
+ * neutral = neutral_text (Wikipedia and news text). "DeepSeek-V3.2" is the reasoning mode
+ * ("DeepSeek-R" in the paper's tables); at 64,000 tokens it received 60,000 tokens of filler
+ * (paper, Section 3.3). The keys "8K", "32K", and "64K" are the paper's names for the lengths.
+ */
+var CRE = {
+  models: [{ id: "qwen", name: "Qwen 2.5-7B" }, { id: "mimo", name: "MiMo-v2-Flash" }, { id: "deepseek", name: "DeepSeek-V3.2" }],
+  fillers: {
+    ws: { name: "Math problems with worked answers", tip: "Other math problems with their worked answers" },
+    qo: { name: "Unanswered math problems", tip: "Other math problems without answers" },
+    neutral: { name: "Wikipedia and news text", tip: "Wikipedia and news text" }
+  },
+  // Part 1: end and middle scores for each model, filler, and length. For Qwen with qo filler at 8K, Table 12
+  // gives a 0-point end penalty from the 92% baseline, and the paper has no 50-problem middle score (null).
+  build: {
+    qwen: {
+      ws:      { "8K": { end: 90, middle: 4 },  "32K": { end: 86, middle: 2 },  "64K": { end: 94, middle: 0 } },
+      qo:      { "8K": { end: 92, middle: null }, "32K": { end: 90, middle: 0 }, "64K": { end: 92, middle: 4 } },
+      neutral: { "8K": { end: 92, middle: 88 }, "32K": { end: 94, middle: 62 }, "64K": { end: 90, middle: 58 } }
+    },
+    mimo: {
+      ws:      { "8K": { end: 96, middle: 84 }, "32K": { end: 98, middle: 74 }, "64K": { end: 96, middle: 8 } },
+      qo:      { "8K": { end: 98, middle: 22 }, "32K": { end: 96, middle: 76 }, "64K": { end: 98, middle: 4 } },
+      neutral: { "8K": { end: 96, middle: 96 }, "32K": { end: 96, middle: 96 }, "64K": { end: 98, middle: 100 } }
+    },
+    deepseek: {
+      ws:      { "8K": { end: 94, middle: 94 }, "32K": { end: 96, middle: 96 }, "64K": { end: 98, middle: 98 } },
+      qo:      { "8K": { end: 94, middle: 80 }, "32K": { end: 98, middle: 84 }, "64K": { end: 98, middle: 76 } },
+      neutral: { "8K": { end: 96, middle: 96 }, "32K": { end: 94, middle: 96 }, "64K": { end: 98, middle: 96 } }
+    }
+  },
+  // Where each part 1 value comes from in the paper (Qwen with qo filler at 8K: Table 12, end score only).
+  buildSource: {
+    ws:      "Source: Table 1.",
+    qo:      "Sources: Table 2 (8,000 tokens), Table 13 (32,000 tokens), and Table 9 (64,000 tokens).",
+    qoQwen:  "Sources: Table 12 (8,000 tokens, end score only), Table 13 (32,000 tokens), and Table 9 (64,000 tokens).",
+    neutral: "Sources: Table 10 (8,000 tokens), Table 14 (32,000 tokens), and Table 15 (64,000 tokens)."
+  },
+  // Part 2, 8,000 tokens, each model with the filler that lowered its score the most: Table 2.
+  // twice = two copies in the middle (middle_twice); dup = one copy in the middle and one at the end (middle_dup).
+  probe: {
+    qwen:     { filler: "ws", end: 90, middle: 4,  twice: 4,  dup: 94 },
+    mimo:     { filler: "qo", end: 98, middle: 22, twice: 70, dup: 98 },
+    deepseek: { filler: "qo", end: 94, middle: 80, twice: 94, dup: 98 }
+  }
+};
+
+/* APP */
+(function () {
+  "use strict";
+  var HEART = "♥︎", STAR = "★", FK = ["ws", "qo", "neutral"];
+  var NOTE = " At 64,000 tokens, DeepSeek-V3.2 received 60,000 tokens of filler to leave room for its reasoning.";
+  var S;
+  // One model choice drives both parts. Each model keeps its own two predictions and reveals in part 2.
+  function reset() {
+    S = { model: "mimo", build: { filler: "ws", pos: 8, seen: { ws: true } }, probe: { guess: {}, revealed: {} } };
+  }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  // Prompt map: n filler blocks with the problem placed by layout; widthPct makes longer prompts look longer.
+  function fillStrip(strip, n, filler, layout, widthPct) {
+    var at = { end: [n], middle: [n / 2], twice: [Math.round(n / 3), Math.round(2 * n / 3)], dup: [n / 2, n] }[layout];
+    strip.innerHTML = "";
+    strip.style.width = widthPct + "%";
+    for (var i = 0; i <= n; i++) {
+      at.forEach(function (a) {
+        if (a === i) { var t = el("div", "tgt", '<span class="tstar">' + STAR + "</span>"); t.title = "The problem"; strip.appendChild(t); }
+      });
+      if (i < n) { var b = el("div", "blk f-" + filler); b.title = CRE.fillers[filler].tip; strip.appendChild(b); }
+    }
+  }
+  function promptMap(n, filler, layout, widthPct) {
+    var strip = el("div", "strip"), map = el("div", "map");
+    fillStrip(strip, n, filler, layout, widthPct);
+    map.appendChild(strip); return map;
+  }
+  function pills(box, options, current, onPick) {
+    box.innerHTML = "";
+    options.forEach(function (o) {
+      var b = el("button", "pill" + (o[0] === current ? " on" : ""), o[1]);
+      b.type = "button"; b.setAttribute("aria-pressed", o[0] === current);
+      b.onclick = function () { onPick(o[0]); render(); };
+      box.appendChild(b);
+    });
+  }
+  function legend(root, items) {
+    $(".legend", root).innerHTML = items.map(function (it) { return "<span><i class=\"" + it[0] + "\"></i>" + it[1] + "</span>"; }).join("");
+  }
+  function dropText(drop) {
+    var a = Math.abs(drop);
+    return drop === 0 ? "Same as at the end" : a + (a === 1 ? " point " : " points ") + (drop > 0 ? "higher" : "lower") + " than at the end";
+  }
+  function score(v, guess) {
+    return el("div", "score", '<div class="score-num"><b>' + v + "%</b><span>" + v / 2 + " of 50</span>" +
+      (guess != null ? '<span class="g">' + HEART + " Your prediction: " + guess + "%</span>" : "") + "</div>" +
+      '<div class="track"><div class="fill" style="width:' + v + '%"></div>' +
+      (guess != null ? '<span class="mark" style="left:' + guess + '%" title="Your prediction: ' + guess + '%">' + HEART + "</span>" : "") + "</div>");
+  }
+  function missing() { return el("div", "missing", "The paper has no 50-problem score for this setting."); }
+  function row(label, map, scoreEl, drop) {
+    var r = el("div", "row"), l = el("div", "rlabel", "<span>" + label + "</span>");
+    if (drop != null) l.appendChild(el("span", "drop" + (drop <= -10 ? " bad" : ""), dropText(drop)));
+    r.appendChild(l); r.appendChild(map); r.appendChild(scoreEl);
+    return r;
+  }
+  function showTakeaways(root, show) { root.querySelectorAll(".takeaway").forEach(function (t) { t.hidden = !show; }); }
+
+  // Part 1: a line graph of the end and middle scores across the three tested lengths. The slider (or Play)
+  // moves a cursor along the length axis; the lines are drawn up to the cursor, each measured point appears
+  // when the cursor reaches it, and the prompt maps and scores show the last tested length at or before it.
+  var LENS = [8, 32, 64], LKEY = { 8: "8K", 32: "32K", 64: "64K" }, G = null, shownStop = null, anim = null;
+  function geom() {
+    var w = $("#build .chart").clientWidth || 560, h = w < 480 ? 230 : 280;
+    return { W: w, H: h, x0: 44, x1: w - 22, y0: 26, y1: h - 30 };
+  }
+  function X(k) { return G.x0 + k / 64 * (G.x1 - G.x0); }   // the axis starts at 0 tokens
+  function Y(v) { return G.y1 - v / 100 * (G.y1 - G.y0); }
+  function drawChart() {
+    var d = CRE.build[S.model][S.build.filler], s = [], slider = $("#build .len");
+    $("#build .chart").innerHTML = "";   // measure the column without the old graph and slider in it
+    slider.style.width = "";
+    G = geom();
+    s.push('<svg width="' + G.W + '" height="' + G.H + '" viewBox="0 0 ' + G.W + " " + G.H + '" aria-hidden="true">');
+    [0, 25, 50, 75, 100].forEach(function (v) {
+      s.push('<line x1="' + G.x0 + '" x2="' + G.x1 + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#f1dada"/>' +
+        '<text x="' + (G.x0 - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + "%</text>");
+    });
+    LENS.forEach(function (k) {
+      s.push('<line x1="' + X(k) + '" x2="' + X(k) + '" y1="' + G.y1 + '" y2="' + (G.y1 + 5) + '" stroke="#c9b9bd"/>' +
+        '<text x="' + X(k) + '" y="' + (G.y1 + 20) + '" text-anchor="middle">' + (k * 1000).toLocaleString("en-US") + "</text>");
+    });
+    var both = LENS.filter(function (k) { return d[LKEY[k]].middle !== null; });
+    function pts(ks, f) { return ks.map(function (k) { return X(k) + "," + Y(d[LKEY[k]][f]); }); }
+    s.push('<defs><clipPath id="reveal"><rect class="clip" x="0" y="0" width="0" height="' + G.H + '"/></clipPath></defs><g clip-path="url(#reveal)">');
+    s.push('<polygon points="' + pts(both, "end").concat(pts(both.slice().reverse(), "middle")).join(" ") + '" fill="#f8d2d2" opacity=".6"/>');
+    // The middle line is drawn wider and under the end line, so both stay visible where the scores are equal.
+    s.push('<polyline points="' + pts(both, "middle").join(" ") + '" fill="none" stroke="#e24e42" stroke-width="5" stroke-linejoin="round"/>');
+    s.push('<polyline points="' + pts(LENS, "end").join(" ") + '" fill="none" stroke="#00686d" stroke-width="3" stroke-linejoin="round"/></g>');
+    s.push('<line class="cursor" y1="' + G.y0 + '" y2="' + G.y1 + '" stroke="#9a8a8f" stroke-width="1.5" stroke-dasharray="4 4"/>');
+    // Value labels: the higher score above its point and the lower one below it. Near the length axis, the
+    // lower label goes above its point where the line is flat there (so it does not sit on the line), and
+    // to the left of its point where the line drops steeply into it.
+    function label(k, v, above, f) {
+      function t(x, y, a) { return '<text class="val" x="' + x + '" y="' + y + '" text-anchor="' + a + '">' + v + "%</text>"; }
+      if (above) return t(X(k), Y(v) - 12, "middle");
+      if (Y(v) + 22 <= G.y1 - 4) return t(X(k), Y(v) + 22, "middle");
+      var i = LENS.indexOf(k), flat = [LENS[i - 1], LENS[i + 1]].some(function (j) {
+        var w = j && d[LKEY[j]][f];
+        return w != null && Math.abs(w - v) <= 20;
+      });
+      return flat ? t(X(k), Y(v) - 12, "middle") : t(X(k) - 11, Y(v) + 5, "end");
+    }
+    LENS.forEach(function (k) {
+      var e = d[LKEY[k]].end, m = d[LKEY[k]].middle, mUp = m !== null && m > e;
+      s.push('<g class="pt" data-k="' + k + '">' +
+        (m === null ? "" : '<circle cx="' + X(k) + '" cy="' + Y(m) + '" r="7.5" fill="#e24e42" stroke="#fff" stroke-width="2"/>' + label(k, m, mUp, "middle")) +
+        '<circle cx="' + X(k) + '" cy="' + Y(e) + '" r="5" fill="#00686d" stroke="#fff" stroke-width="1.5"/>' + label(k, e, !mUp, "end") + "</g>");
+    });
+    s.push("</svg>");
+    $("#build .chart").innerHTML = s.join("");
+    // Line the slider (8,000 to 64,000 tokens) up with the length axis: the thumb center sits 8 px inside each end.
+    slider.style.marginLeft = (X(8) - 8) + "px";
+    slider.style.width = (X(64) - X(8) + 16) + "px";
+  }
+  function setScore(box, v) {
+    if (v === null) { box.innerHTML = ""; box.appendChild(missing()); return; }
+    if (!$(".fill", box)) box.innerHTML = '<div class="score-num"><b></b><span></span></div><div class="track"><div class="fill" style="width:0"></div></div>';
+    $("b", box).textContent = v + "%";
+    $(".score-num span", box).textContent = v / 2 + " of 50";
+    $(".fill", box).style.width = v + "%";
+  }
+  function showStop(stop) {
+    var root = $("#build"), d = CRE.build[S.model][S.build.filler][LKEY[stop]];
+    var blocks = S.model === "deepseek" && stop === 64 ? 60 : stop, w = blocks / 64 * 100;
+    shownStop = stop;
+    $(".lnow b", root).textContent = (stop * 1000).toLocaleString("en-US");
+    fillStrip($('[data-row="end"] .strip', root), blocks, S.build.filler, "end", w);
+    fillStrip($('[data-row="middle"] .strip', root), blocks, S.build.filler, "middle", w);
+    setScore($('[data-row="end"] .lscore', root), d.end);
+    setScore($('[data-row="middle"] .lscore', root), d.middle);
+    var dp = $('[data-row="middle"] .drop', root), drop = d.middle === null ? null : d.middle - d.end;
+    dp.hidden = drop === null;
+    if (drop !== null) { dp.className = "drop" + (drop <= -10 ? " bad" : ""); dp.textContent = dropText(drop); }
+  }
+  function setPos(pos, force) {
+    var root = $("#build"), x = X(pos), slider = $(".len", root);
+    S.build.pos = pos;
+    $(".clip", root).setAttribute("width", x);
+    $(".cursor", root).setAttribute("x1", x); $(".cursor", root).setAttribute("x2", x);
+    root.querySelectorAll(".pt").forEach(function (g) { g.style.display = pos >= Number(g.getAttribute("data-k")) - 0.01 ? "" : "none"; });
+    slider.value = pos;
+    var stop = LENS.filter(function (k) { return k <= pos + 0.01; }).pop();
+    slider.setAttribute("aria-valuetext", (stop * 1000).toLocaleString("en-US") + " tokens");
+    if (force || stop !== shownStop) showStop(stop);
+  }
+  // Time-based steps on a timer (not requestAnimationFrame), so the animation still finishes when frames are paused.
+  function stopAnim() { clearTimeout(anim); anim = null; }
+  function tween(to, ms, linear) {
+    var from = S.build.pos, t0 = performance.now();
+    clearTimeout(anim);
+    function step() {
+      var u = Math.min(1, (performance.now() - t0) / ms), e = linear ? u : 1 - Math.pow(1 - u, 3);
+      setPos(from + (to - from) * e);
+      anim = u < 1 ? setTimeout(step, 16) : null;
+    }
+    step();
+  }
+  function nearestStop(p) { return LENS.reduce(function (a, k) { return Math.abs(k - p) < Math.abs(a - p) ? k : a; }); }
+  function renderBuild() {
+    var b = S.build, root = $("#build"), all;
+    pills($('#build [data-key="filler"]'), FK.map(function (k) { return [k, CRE.fillers[k].name]; }), b.filler, function (v) { b.filler = v; });
+    b.seen[b.filler] = true;
+    legend($(".lrows", root), [["sw-tgt", "The problem"], ["f-" + b.filler, CRE.fillers[b.filler].name]]);
+    $(".src-table", root).textContent = CRE.buildSource[b.filler === "qo" && S.model === "qwen" ? "qoQwen" : b.filler];
+    $(".src-note", root).textContent = S.model === "deepseek" ? NOTE : "";
+    all = FK.every(function (k) { return b.seen[k]; });
+    showTakeaways(root, all);
+    $(".hint", root).hidden = all;
+    drawChart();
+    setPos(b.pos, true);
+  }
+  (function wireBuild() {
+    var slider = $("#build .len");
+    slider.oninput = function () { stopAnim(); setPos(Number(this.value)); };
+    slider.onchange = function () { tween(nearestStop(S.build.pos), 350); };
+    slider.onkeydown = function (e) {
+      var i = LENS.indexOf(nearestStop(S.build.pos)), dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!dir) return;
+      e.preventDefault(); stopAnim();
+      tween(LENS[Math.max(0, Math.min(2, i + dir))], 450);
+    };
+    $("#build .play").onclick = function () {
+      stopAnim();
+      if (S.build.pos >= 63.99) setPos(8);
+      tween(64, 3600 * (64 - S.build.pos) / 56, true);
+    };
+    var t = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(t);
+      t = setTimeout(function () { drawChart(); setPos(S.build.pos, true); }, 120);
+    });
+  })();
+
+  // Part 2: the end and middle scores show; predict the two layouts with a second copy, and reveal each one.
+  var TWO = [["dup", "In the middle, plus a copy at the end", "a copy at the end"], ["twice", "Two copies in the middle", "two copies in the middle"]];
+  function guessBox(k, what) {
+    var p = S.probe, m = S.model, g = el("div", "guess",
+      '<div class="guess-top"><span>Your prediction</span><output>' + p.guess[m][k] + "%</output></div>" +
+      '<div class="guess-row"><input type="range" min="0" max="100" step="2" value="' + p.guess[m][k] + '" aria-label="Your prediction for ' + what + ', in percent">' +
+      '<button class="reveal" type="button">Reveal ✦</button></div>');
+    $("input", g).oninput = function () { p.guess[m][k] = Number(this.value); $("output", g).textContent = this.value + "%"; };
+    $("button", g).onclick = function () { p.revealed[m][k] = true; renderProbe(); };
+    return g;
+  }
+  function renderProbe() {
+    var root = $("#probe"), m = S.model, d = CRE.probe[m], p = S.probe, rows = $(".rows", root), both;
+    if (!p.guess[m]) { p.guess[m] = { dup: 50, twice: 50 }; p.revealed[m] = { dup: false, twice: false }; }
+    legend(root, [["sw-tgt", "The problem"], ["f-" + d.filler, CRE.fillers[d.filler].name]]);
+    rows.innerHTML = "";
+    rows.appendChild(row("At the end", promptMap(16, d.filler, "end", 100), score(d.end)));
+    rows.appendChild(row("In the middle", promptMap(16, d.filler, "middle", 100), score(d.middle), d.middle - d.end));
+    TWO.forEach(function (t) {
+      var k = t[0], shown = p.revealed[m][k];
+      rows.appendChild(row(t[1], promptMap(16, d.filler, k, 100), shown ? score(d[k], p.guess[m][k]) : guessBox(k, t[2]), shown ? d[k] - d.end : null));
+    });
+    both = p.revealed[m].dup && p.revealed[m].twice;
+    showTakeaways(root, both);
+    $(".hint", root).hidden = both;
+  }
+
+  function render() {
+    pills($('.top [data-key="model"]'), CRE.models.map(function (m) { return [m.id, m.name]; }), S.model, function (v) { S.model = v; });
+    renderBuild();
+    renderProbe();
+  }
+  $(".reset").onclick = function () { stopAnim(); reset(); render(); };
+  reset(); render();
+})();
+</script>
+</body>
+</html>
